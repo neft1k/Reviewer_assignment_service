@@ -13,17 +13,18 @@ CREATE TABLE users (
 );
 
 CREATE TABLE pull_requests (
-    id SERIAL PRIMARY KEY,
-    title TEXT NOT NULL,
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
     author_id TEXT REFERENCES users(id),
     status TEXT NOT NULL CHECK (status IN ('OPEN', 'MERGED')),
-    created_at TIMESTAMP NOT NULL DEFAULT NOW()
+    created_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    merged_at TIMESTAMP NULL
 );
 
-CREATE TABLE pr_reviewers (
-    pr_id INT REFERENCES pull_requests(id) ON DELETE CASCADE,
-    reviewer_id TEXT REFERENCES users(id),
-    PRIMARY KEY (pr_id, reviewer_id)
+CREATE TABLE pull_request_reviewers (
+    pull_request_id TEXT REFERENCES pull_requests(id) ON DELETE CASCADE,
+    user_id TEXT REFERENCES users(id),
+    PRIMARY KEY (pull_request_id, user_id)
 );
 
 -- +goose StatementEnd
@@ -31,7 +32,7 @@ CREATE TABLE pr_reviewers (
 -- +goose Down
 -- +goose StatementBegin
 
-DROP TABLE IF EXISTS pr_reviewers;
+DROP TABLE IF EXISTS pull_request_reviewers;
 DROP TABLE IF EXISTS pull_requests;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS teams;

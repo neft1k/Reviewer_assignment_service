@@ -9,10 +9,13 @@ import (
 	"time"
 
 	"Reviewer_assignment_service/internal/db"
+	pr_handler "Reviewer_assignment_service/internal/handlers/pr"
 	team_handler "Reviewer_assignment_service/internal/handlers/team"
 	user_handler "Reviewer_assignment_service/internal/handlers/user"
+	pr_repository "Reviewer_assignment_service/internal/repository/pr"
 	team_repository "Reviewer_assignment_service/internal/repository/team"
 	user_repository "Reviewer_assignment_service/internal/repository/user"
+	pr_service "Reviewer_assignment_service/internal/service/pr"
 	team_service "Reviewer_assignment_service/internal/service/team"
 	user_service "Reviewer_assignment_service/internal/service/user"
 
@@ -34,7 +37,12 @@ func Start(port string) {
 
 	userRepo := user_repository.NewUserRepo(pool)
 	userSrv := user_service.NewUserService(userRepo)
-	userH := user_handler.NewUserHandler(userSrv)
+
+	prRepo := pr_repository.NewPRRepo(pool)
+	prSrv := pr_service.NewPRService(prRepo, userSrv)
+
+	userH := user_handler.NewUserHandler(userSrv, prSrv)
+	prH := pr_handler.NewPRHandler(prSrv)
 
 	r := chi.NewRouter()
 
@@ -45,6 +53,13 @@ func Start(port string) {
 
 	r.Route("/users", func(r chi.Router) {
 		r.Post("/setIsActive", userH.SetIsActive)
+		r.Get("/getReview", userH.GetReview)
+	})
+
+	r.Route("/pullRequest", func(r chi.Router) {
+		r.Post("/create", prH.Create)
+		r.Post("/merge", prH.Merge)
+		r.Post("/reassign", prH.Reassign)
 	})
 
 	srv := &http.Server{
