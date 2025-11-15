@@ -11,3 +11,8 @@ type UserService struct {
 	TeamName string
 	IsActive bool
 }
+
+type BulkDeactivateServiceRequest struct {
+	TeamName string
+	UserIDs  []string
+}

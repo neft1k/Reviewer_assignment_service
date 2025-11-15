@@ -1,4 +1,4 @@
-version: '3'
+version: '3.8'
 
 services:
   postgres:
@@ -13,6 +13,47 @@ services:
     ports:
       - "${POSTGRES_PORT}:5432"
 
+  migrate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - postgres
+    environment:
+      APPLY_MIGRATIONS: "true"
+      MIGRATE_ONLY: "true"
+      PORT: 8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATIONS_DIR: ${MIGRATIONS_DIR:-internal/db/migrations}
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: reviewer_assignment_service
+    depends_on:
+      postgres:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PORT: ${PORT:-8080}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATIONS_DIR: ${MIGRATIONS_DIR:-internal/db/migrations}
+      APPLY_MIGRATIONS: "false"
+      MIGRATE_ONLY: "false"
+    ports:
+      - "${PORT:-8080}:8080"
+    restart: unless-stopped
+
 volumes:
   pgdata:
-

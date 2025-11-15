@@ -9,17 +9,24 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-func InitPool(ctx context.Context) (*pgxpool.Pool, error) {
+func ConnStringFromEnv() (string, error) {
 	host := os.Getenv("POSTGRES_HOST")
 	port := os.Getenv("POSTGRES_PORT")
 	user := os.Getenv("POSTGRES_USER")
 	pass := os.Getenv("POSTGRES_PASSWORD")
 	db := os.Getenv("POSTGRES_DB")
 	if host == "" || port == "" || user == "" || pass == "" || db == "" {
-		return nil, fmt.Errorf("database environment variables not set")
+		return "", fmt.Errorf("database environment variables not set")
 	}
 
-	connString := fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable", user, pass, host, port, db)
+	return fmt.Sprintf("postgres://%s:%s@%s:%s/%s?sslmode=disable", user, pass, host, port, db), nil
+}
+
+func InitPool(ctx context.Context) (*pgxpool.Pool, error) {
+	connString, err := ConnStringFromEnv()
+	if err != nil {
+		return nil, err
+	}
 
 	pool, err := pgxpool.New(ctx, connString)
 	if err != nil {

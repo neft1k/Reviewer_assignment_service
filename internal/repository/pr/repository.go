@@ -14,6 +14,7 @@ import (
 
 const (
 	PgUniqueViolation = "23505"
+	statusOpen        = "OPEN"
 )
 
 var (
@@ -227,6 +228,78 @@ func (r *prRepository) ListByReviewer(ctx context.Context, reviewerID string) ([
 	for rows.Next() {
 		var pr prdb.PullRequestDB
 		if err := rows.Scan(&pr.ID, &pr.Name, &pr.AuthorID, &pr.Status, &pr.CreatedAt, &pr.MergedAt); err != nil {
+			return nil, err
+		}
+		result = append(result, pr)
+	}
+
+	return result, nil
+}
+
+func (r *prRepository) ListReviewerStats(ctx context.Context, status *string) ([]prdb.ReviewerStatDB, error) {
+	builder := sq.
+		Select("r.user_id", "COUNT(*) AS assigned_count").
+		From("pull_request_reviewers r").
+		Join("pull_requests pr ON pr.id = r.pull_request_id").
+		GroupBy("r.user_id").
+		OrderBy("assigned_count DESC").
+		PlaceholderFormat(sq.Dollar)
+
+	if status != nil && *status != "" {
+		builder = builder.Where(sq.Eq{"pr.status": *status})
+	}
+
+	query, args, err := builder.ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []prdb.ReviewerStatDB
+	for rows.Next() {
+		var stat prdb.ReviewerStatDB
+		if err := rows.Scan(&stat.UserID, &stat.AssignedCount); err != nil {
+			return nil, err
+		}
+		result = append(result, stat)
+	}
+
+	return result, nil
+}
+
+func (r *prRepository) ListOpenPRsByReviewers(ctx context.Context, reviewerIDs []string) ([]prdb.PullRequestWithReviewers, error) {
+	if len(reviewerIDs) == 0 {
+		return nil, nil
+	}
+
+	query, args, err := sq.
+		Select("pr.id", "pr.name", "pr.author_id", "pr.status", "array_agg(r.user_id) AS reviewers").
+		From("pull_requests pr").
+		Join("pull_request_reviewers r ON pr.id = r.pull_request_id").
+		Where(sq.Eq{"pr.status": statusOpen}).
+		Where(sq.Eq{"r.user_id": reviewerIDs}).
+		GroupBy("pr.id", "pr.name", "pr.author_id", "pr.status").
+		PlaceholderFormat(sq.Dollar).
+		ToSql()
+	if err != nil {
+		return nil, err
+	}
+
+	rows, err := r.pool.Query(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var result []prdb.PullRequestWithReviewers
+	for rows.Next() {
+		var pr prdb.PullRequestWithReviewers
+		if err := rows.Scan(&pr.ID, &pr.Name, &pr.AuthorID, &pr.Status, &pr.Reviewers); err != nil {
 			return nil, err
 		}
 		result = append(result, pr)

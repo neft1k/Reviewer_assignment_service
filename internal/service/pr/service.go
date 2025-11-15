@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"log"
+	"strings"
 	"time"
 
 	model "Reviewer_assignment_service/internal/models/pr"
@@ -253,6 +254,130 @@ func (s *prService) ListByReviewer(ctx context.Context, reviewerID string) ([]mo
 			AuthorID:        prItem.AuthorID,
 			Status:          prItem.Status,
 		})
+	}
+
+	return result, nil
+}
+
+func (s *prService) ReviewerStats(ctx context.Context, req model.ReviewerStatsRequest) ([]model.ReviewerStatService, error) {
+	var normalizedStatus *string
+	if req.Status != nil && *req.Status != "" {
+		status := strings.ToUpper(*req.Status)
+		if status != StatusOpen && status != StatusMerged {
+			return nil, ErrBadInput
+		}
+		normalizedStatus = &status
+	}
+
+	stats, err := s.prRepository.ListReviewerStats(ctx, normalizedStatus)
+	if err != nil {
+		log.Printf("[service][pr] ListReviewerStats failed: %v", err)
+		return nil, err
+	}
+
+	result := make([]model.ReviewerStatService, 0, len(stats))
+	for _, stat := range stats {
+		result = append(result, model.ReviewerStatService{
+			UserID:        stat.UserID,
+			AssignedCount: stat.AssignedCount,
+			StatusFilter:  normalizedStatus,
+		})
+	}
+
+	return result, nil
+}
+
+func (s *prService) ReassignForBulkDeactivate(ctx context.Context, teamName string, userIDs []string) ([]model.PullRequestService, error) {
+	if teamName == "" || len(userIDs) == 0 {
+		return nil, ErrBadInput
+	}
+
+	prs, err := s.prRepository.ListOpenPRsByReviewers(ctx, userIDs)
+	if err != nil {
+		log.Printf("[service][pr] ListOpenPRsByReviewers failed: %v", err)
+		return nil, err
+	}
+
+	if len(prs) == 0 {
+		return nil, nil
+	}
+
+	teamMembers, err := s.userService.ListTeamMembers(ctx, teamName)
+	if err != nil {
+		log.Printf("[service][pr] ListTeamMembers for bulk deactivate failed: %v", err)
+		return nil, err
+	}
+
+	activeCandidates := make([]string, 0, len(teamMembers))
+	for _, member := range teamMembers {
+		if !member.IsActive {
+			continue
+		}
+		activeCandidates = append(activeCandidates, member.UserID)
+	}
+
+	if len(activeCandidates) == 0 {
+		return nil, ErrNoCandidate
+	}
+
+	reviewerSet := make(map[string]struct{}, len(userIDs))
+	for _, id := range userIDs {
+		reviewerSet[id] = struct{}{}
+	}
+
+	var result []model.PullRequestService
+	for _, prItem := range prs {
+		current := make([]string, 0, len(prItem.Reviewers))
+		for _, reviewer := range prItem.Reviewers {
+			if _, banned := reviewerSet[reviewer]; !banned {
+				current = append(current, reviewer)
+			}
+		}
+
+		if len(current) >= 2 {
+			continue
+		}
+
+		needed := 2 - len(current)
+		candidates := make([]string, 0, len(activeCandidates))
+		assigned := make(map[string]struct{}, len(current))
+		for _, r := range current {
+			assigned[r] = struct{}{}
+		}
+
+		for _, candidate := range activeCandidates {
+			if _, banned := reviewerSet[candidate]; banned {
+				continue
+			}
+			if _, already := assigned[candidate]; already {
+				continue
+			}
+			candidates = append(candidates, candidate)
+		}
+
+		if len(candidates) == 0 {
+			return nil, ErrNoCandidate
+		}
+
+		random.Shuffle(candidates)
+		if len(candidates) < needed {
+			needed = len(candidates)
+		}
+		current = append(current, candidates[:needed]...)
+
+		prDB := model.PullRequestDB{
+			ID:       prItem.ID,
+			Name:     prItem.Name,
+			AuthorID: prItem.AuthorID,
+			Status:   prItem.Status,
+		}
+
+		updated, reviewers, err := s.prRepository.Update(ctx, prDB, current)
+		if err != nil {
+			return nil, err
+		}
+
+		result = append(result, *toServiceModel(updated, reviewers))
 	}
 
 	return result, nil

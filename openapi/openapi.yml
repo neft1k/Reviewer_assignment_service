@@ -419,3 +419,84 @@ paths:
                     pull_request_name: Add search
                     author_id: u1
                     status: OPEN
+
+  /users/bulkDeactivate:
+    post:
+      tags: [Users]
+      summary: Массовая деактивация пользователей команды с безопасным переназначением ревьюверов
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [team_name, user_ids]
+              properties:
+                team_name: { type: string }
+                user_ids:
+                  type: array
+                  items: { type: string }
+            example:
+              team_name: backend
+              user_ids: [u2, u3]
+      responses:
+        '200':
+          description: Пользователи деактивированы, PR пересмотрены
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  team_name: { type: string }
+                  users:
+                    type: array
+                    items: { $ref: '#/components/schemas/User' }
+                  reassigned_prs:
+                    type: array
+                    items: { $ref: '#/components/schemas/PullRequest' }
+              example:
+                team_name: backend
+                users:
+                  - { user_id: u1, username: Alice, team_name: backend, is_active: true }
+                  - { user_id: u2, username: Bob, team_name: backend, is_active: false }
+                reassigned_prs:
+                  - { pull_request_id: pr-1001, pull_request_name: Add search, author_id: u1, status: OPEN, assigned_reviewers: [u4, u5] }
+
+  /stats/reviewers:
+    get:
+      tags: [Stats]
+      summary: Топ ревьюеров по количеству назначений
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [OPEN, MERGED]
+          description: Фильтр по статусу PR (если не указан, учитываются все статусы)
+      responses:
+        '200':
+          description: Список пользователей с количеством назначений
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    nullable: true
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [user_id, assigned_count]
+                      properties:
+                        user_id: { type: string }
+                        assigned_count: { type: integer, format: int64 }
+              example:
+                status: OPEN
+                items:
+                  - user_id: u3
+                    assigned_count: 5
+                  - user_id: u2
+                    assigned_count: 4

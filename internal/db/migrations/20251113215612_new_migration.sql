@@ -1,18 +1,18 @@
 -- +goose Up
 -- +goose StatementBegin
 
-CREATE TABLE teams (
+CREATE TABLE IF NOT EXISTS teams (
     name TEXT PRIMARY KEY CHECK (name <> '')
 );
 
-CREATE TABLE users (
+CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     username TEXT NOT NULL,
     team_name TEXT REFERENCES teams(name) ON DELETE SET NULL,
     is_active BOOLEAN DEFAULT TRUE
 );
 
-CREATE TABLE pull_requests (
+CREATE TABLE IF NOT EXISTS pull_requests (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
     author_id TEXT REFERENCES users(id),
@@ -21,7 +21,7 @@ CREATE TABLE pull_requests (
     merged_at TIMESTAMP NULL
 );
 
-CREATE TABLE pull_request_reviewers (
+CREATE TABLE IF NOT EXISTS pull_request_reviewers (
     pull_request_id TEXT REFERENCES pull_requests(id) ON DELETE CASCADE,
     user_id TEXT REFERENCES users(id),
     PRIMARY KEY (pull_request_id, user_id)

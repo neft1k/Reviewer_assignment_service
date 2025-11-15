@@ -1,11 +1,11 @@
 module Reviewer_assignment_service
 
-go 1.25.1
+go 1.23.0
 
 require (
 	github.com/Masterminds/squirrel v1.5.4
 	github.com/go-chi/chi/v5 v5.2.3
-	github.com/jackc/pgx/v5 v5.7.6
+	github.com/jackc/pgx/v5 v5.7.2
 	github.com/joho/godotenv v1.5.1
 	github.com/spf13/pflag v1.0.10
 )

@@ -4,7 +4,9 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -31,6 +33,22 @@ func Start(port string) {
 	}
 	defer pool.Close()
 
+	if shouldApplyMigrations() {
+		migrationsDir := os.Getenv("MIGRATIONS_DIR")
+		if migrationsDir == "" {
+			migrationsDir = "internal/db/migrations"
+		}
+
+		if err := db.ApplyMigrations(ctx, pool, migrationsDir); err != nil {
+			log.Fatalf("failed to apply migrations: %v", err)
+		}
+
+		if isMigrateOnly() {
+			log.Println("Migrations applied, exiting due to MIGRATE_ONLY flag")
+			return
+		}
+	}
+
 	teamRepo := team_repository.NewTeamRepo(pool)
 	teamSrv := team_service.NewTeamService(teamRepo)
 	teamH := team_handler.NewTeamHandler(teamSrv)
@@ -54,12 +72,17 @@ func Start(port string) {
 	r.Route("/users", func(r chi.Router) {
 		r.Post("/setIsActive", userH.SetIsActive)
 		r.Get("/getReview", userH.GetReview)
+		r.Post("/bulkDeactivate", userH.BulkDeactivate)
 	})
 
 	r.Route("/pullRequest", func(r chi.Router) {
 		r.Post("/create", prH.Create)
 		r.Post("/merge", prH.Merge)
 		r.Post("/reassign", prH.Reassign)
+	})
+
+	r.Route("/stats", func(r chi.Router) {
+		r.Get("/reviewers", prH.ReviewerStats)
 	})
 
 	srv := &http.Server{
@@ -89,4 +112,14 @@ func Start(port string) {
 	} else {
 		log.Println("server shutdown successfully")
 	}
+}
+
+func shouldApplyMigrations() bool {
+	flag := os.Getenv("APPLY_MIGRATIONS")
+	return flag == "" || flag == "1" || strings.EqualFold(flag, "true")
+}
+
+func isMigrateOnly() bool {
+	flag := os.Getenv("MIGRATE_ONLY")
+	return flag == "1" || strings.EqualFold(flag, "true")
 }

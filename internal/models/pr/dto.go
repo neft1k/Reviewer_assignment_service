@@ -19,6 +19,11 @@ type PullRequestShortDTO struct {
 	Status          string `json:"status"`
 }
 
+type ReviewerStatDTO struct {
+	UserID        string `json:"user_id"`
+	AssignedCount int64  `json:"assigned_count"`
+}
+
 type CreatePullRequestRequestDTO struct {
 	PullRequestID   string `json:"pull_request_id"`
 	PullRequestName string `json:"pull_request_name"`

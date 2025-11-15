@@ -129,3 +129,23 @@ func (r *userRepository) ListByTeam(ctx context.Context, teamName string) ([]use
 
 	return users, nil
 }
+
+func (r *userRepository) BulkDeactivate(ctx context.Context, teamName string, userIDs []string) error {
+	if len(userIDs) == 0 {
+		return nil
+	}
+
+	query, args, err := sq.
+		Update("users").
+		Set("is_active", false).
+		Where(sq.Eq{"team_name": teamName}).
+		Where(sq.Eq{"id": userIDs}).
+		PlaceholderFormat(sq.Dollar).
+		ToSql()
+	if err != nil {
+		return err
+	}
+
+	_, err = r.pool.Exec(ctx, query, args...)
+	return err
+}

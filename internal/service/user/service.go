@@ -78,6 +78,13 @@ func (s *userService) SetIsActive(ctx context.Context, req model.SetIsActiveServ
 	return &result, nil
 }
 
+func (s *userService) BulkDeactivate(ctx context.Context, req model.BulkDeactivateServiceRequest) error {
+	if req.TeamName == "" || len(req.UserIDs) == 0 {
+		return ErrBadInput
+	}
+	return s.repository.BulkDeactivate(ctx, req.TeamName, req.UserIDs)
+}
+
 func toServiceUser(u model.UserDB) model.UserService {
 	return model.UserService{
 		UserID:   u.ID,

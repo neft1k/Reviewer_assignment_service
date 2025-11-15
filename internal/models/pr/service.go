@@ -19,6 +19,12 @@ type PullRequestShortService struct {
 	Status          string
 }
 
+type ReviewerStatService struct {
+	UserID        string
+	AssignedCount int64
+	StatusFilter  *string
+}
+
 type CreatePullRequestServiceRequest struct {
 	PullRequestID   string
 	PullRequestName string
@@ -32,4 +38,8 @@ type MergePullRequestServiceRequest struct {
 type ReassignPullRequestServiceRequest struct {
 	PullRequestID string
 	OldUserID     string
+}
+
+type ReviewerStatsRequest struct {
+	Status *string
 }
