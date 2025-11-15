@@ -64,9 +64,9 @@ func (s *teamService) GetTeam(ctx context.Context, req teamModel.TeamGetService)
 		return nil, err
 	}
 
-		if !exists {
-			return nil, ErrNotFound
-		}
+	if !exists {
+		return nil, ErrNotFound
+	}
 
 	membersDB, err := s.repository.GetTeamWithMembers(ctx, req.TeamName)
 	if err != nil {

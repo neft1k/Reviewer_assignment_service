@@ -6,8 +6,8 @@ type BulkDeactivateRequestDTO struct {
 }
 
 type BulkDeactivateResponseDTO struct {
-	TeamName string            `json:"team_name"`
-	Users    []UserDTO         `json:"users"`
+	TeamName string              `json:"team_name"`
+	Users    []UserDTO           `json:"users"`
 	PRs      []BulkReassignPRDTO `json:"reassigned_prs"`
 }
 

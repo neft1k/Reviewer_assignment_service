@@ -11,8 +11,8 @@ import (
 )
 
 type getReviewResponse struct {
-	UserID        string                       `json:"user_id"`
-	PullRequests  []prmodel.PullRequestShortDTO `json:"pull_requests"`
+	UserID       string                        `json:"user_id"`
+	PullRequests []prmodel.PullRequestShortDTO `json:"pull_requests"`
 }
 
 func (h *userHandler) GetReview(w http.ResponseWriter, r *http.Request) {

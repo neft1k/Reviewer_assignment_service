@@ -10,8 +10,8 @@ import (
 )
 
 type reassignResponse struct {
-	PR          model.PullRequestDTO `json:"pr"`
-	ReplacedBy  string               `json:"replaced_by"`
+	PR         model.PullRequestDTO `json:"pr"`
+	ReplacedBy string               `json:"replaced_by"`
 }
 
 func (h *prHandler) Reassign(w http.ResponseWriter, r *http.Request) {

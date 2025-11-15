@@ -12,8 +12,8 @@ import (
 )
 
 type bulkDeactivateResponse struct {
-	TeamName string                     `json:"team_name"`
-	Users    []userdto.UserDTO          `json:"users"`
+	TeamName string                   `json:"team_name"`
+	Users    []userdto.UserDTO        `json:"users"`
 	PRs      []prmodel.PullRequestDTO `json:"reassigned_prs"`
 }
 

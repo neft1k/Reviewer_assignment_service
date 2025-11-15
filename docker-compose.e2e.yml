@@ -1,0 +1,60 @@
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  migrate:
+    build:
+      context: .
+    depends_on:
+      - postgres
+    environment:
+      APPLY_MIGRATIONS: "true"
+      MIGRATE_ONLY: "true"
+      PORT: 8080
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATIONS_DIR: ${MIGRATIONS_DIR:-internal/db/migrations}
+    restart: "no"
+
+  app:
+    build:
+      context: .
+    depends_on:
+      postgres:
+        condition: service_started
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PORT: ${PORT:-8080}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      MIGRATIONS_DIR: ${MIGRATIONS_DIR:-internal/db/migrations}
+      APPLY_MIGRATIONS: "false"
+      MIGRATE_ONLY: "false"
+
+  tester:
+    image: golang:1.23
+    depends_on:
+      app:
+        condition: service_started
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      BASE_URL: http://app:8080
+    command: ["sh", "-c", "cd /app && go run ./tests/e2e/main.go"]
+
+volumes:
+  pgdata:

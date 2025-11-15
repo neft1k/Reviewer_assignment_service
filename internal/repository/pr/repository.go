@@ -35,7 +35,9 @@ func (r *prRepository) Create(ctx context.Context, pr prdb.PullRequestDB, review
 	if err != nil {
 		return prdb.PullRequestDB{}, nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
 
 	query, args, err := sq.
 		Insert("pull_requests").
@@ -140,7 +142,9 @@ func (r *prRepository) Update(ctx context.Context, pr prdb.PullRequestDB, review
 	if err != nil {
 		return prdb.PullRequestDB{}, nil, err
 	}
-	defer tx.Rollback(ctx)
+	defer func() {
+		_ = tx.Rollback(ctx)
+	}()
 
 	query, args, err := sq.
 		Update("pull_requests").

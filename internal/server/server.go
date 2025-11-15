@@ -38,11 +38,9 @@ func Start(port string) {
 		if migrationsDir == "" {
 			migrationsDir = "internal/db/migrations"
 		}
-
 		if err := db.ApplyMigrations(ctx, pool, migrationsDir); err != nil {
 			log.Fatalf("failed to apply migrations: %v", err)
 		}
-
 		if isMigrateOnly() {
 			log.Println("Migrations applied, exiting due to MIGRATE_ONLY flag")
 			return

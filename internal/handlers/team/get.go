@@ -25,7 +25,7 @@ func (h *teamHandler) GetTeam(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-			if errors.Is(err, serviceErr.ErrNotFound) {
+		if errors.Is(err, serviceErr.ErrNotFound) {
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
 		}
